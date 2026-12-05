@@ -47,11 +47,17 @@ chmod +x awgwarpgen.sh
 2. Следуйте инструкции для Linux
 
 Импортируйте файл в [AmneziaVPN](https://github.com/amnezia-vpn/amnezia-client) или AmneziaWG:
+
 Облегчённые клиенты и компоненты только для модифицированного протокола WireGuard (импорт готовых `.conf`-файлов, подходят для старых ОС):
+
 [amneziawg-windows-client](https://github.com/amnezia-vpn/amneziawg-windows-client) — клиент для Windows.
+
 [amneziawg-android](https://github.com/amnezia-vpn/amneziawg-android) — клиент для Android (APK в разделе *Releases*).
+
 [amneziawg-apple](https://github.com/amnezia-vpn/amneziawg-apple) — клиент для iOS и macOS.
+
 [amneziawg-go](https://github.com/amnezia-vpn/amneziawg-go) — userspace-реализация на Go (Linux, macOS, Windows).
+
 [amneziawg-linux-kernel-module](https://github.com/amnezia-vpn/amneziawg-linux-kernel-module) — модуль ядра Linux.
 
 Так же можно воспользоваться [сайтом](https://amnezia.org) или установить при помощи пакетного менеджера (для Linux), думаю линуксоидам не нужно объяснять как найти пакет и установить.
