@@ -170,7 +170,6 @@ select combo_mode in "Случайный IP и Порт" "Выбрать IP вр
                 done
 
                 PS3="Выберите IP (1-$(( ${#RECOMMENDED_HOSTS[@]} + ${#ALTERNATIVE_HOSTS[@]} ))): "
-                # Объединяем массивы для select
                 ALL_HOSTS=("${RECOMMENDED_HOSTS[@]}" "${ALTERNATIVE_HOSTS[@]}")
                 select selected_host in "${ALL_HOSTS[@]}"; do
                     if [ -n "$selected_host" ]; then 
@@ -380,13 +379,21 @@ EOM
 
 I1_VAL=$(echo "${conf}" | grep '^I1 = ' | sed 's/I1 = //')
 
+# --- Формирование внутреннего JSON (AWG) ---
 AWG_JSON=$(jq -n \
     --arg pr "$priv" --arg i1 "$I1_VAL" --arg v4 "$client_ipv4" --arg v6 "$client_ipv6" \
     --arg pp "$peer_pub" --arg cf "$conf" --arg jc "$JC" --arg jmin "$JMIN" --arg jmax "$JMAX" \
-    --arg s1 "$S1" --arg s2 "$S2" --arg h1 "$H1" --arg h2 "$H2" --arg h3 "$H3" --arg h4 "$H4" --arg mtu "$MTU" --arg ep "$ENDPOINT" \
-    '{H1: $h1, H2: $h2, H3: $h3, H4: $h4, I1: $i1, Jc: $jc, Jmax: $jmax, Jmin: $jmin, S1: $s1, S2: $s2, allowed_ips: ["0.0.0.0/0", "::/0"], client_ip: ($v4 + ", " + $v6), client_priv_key: $pr, config: ($cf | gsub("\n"; "\r\n")), hostName: $ep, mtu: ($mtu | tonumber), port: $PORT, server_pub_key: $pp}')
+    --arg s1 "$S1" --arg s2 "$S2" --arg h1 "$H1" --arg h2 "$H2" --arg h3 "$H3" --arg h4 "$H4" \
+    --arg mtu "$MTU" --arg ep "$ENDPOINT" --arg port "$PORT" \
+    '{H1: $h1, H2: $h2, H3: $h3, H4: $h4, I1: $i1, Jc: $jc, Jmax: $jmax, Jmin: $jmin, S1: $s1, S2: $s2, allowed_ips: ["0.0.0.0/0", "::/0"], client_ip: ($v4 + ", " + $v6), client_priv_key: $pr, config: ($cf | gsub("\n"; "\r\n")), hostName: $ep, mtu: ($mtu | tonumber), port: ($port | tonumber), server_pub_key: $pp}')
 
-AMNEZIA_JSON=$(jq -n --arg last "$AWG_JSON" --arg name "Cloudflare WARP" '{containers: [{container: "amnezia-awg", awg: {isThirdPartyConfig: true, last_config: $last, port: "'"$PORT"'", transport_proto: "udp"}}], defaultContainer: "amnezia-awg", description: $name, hostName: "'"$HOST"'"}')
+# --- Формирование внешнего JSON (Amnezia) ---
+AMNEZIA_JSON=$(jq -n \
+    --arg last "$AWG_JSON" \
+    --arg name "Cloudflare WARP" \
+    --arg host "$HOST" \
+    --arg port "$PORT" \
+    '{containers: [{container: "amnezia-awg", awg: {isThirdPartyConfig: true, last_config: $last, port: $port, transport_proto: "udp"}}], defaultContainer: "amnezia-awg", description: $name, hostName: $host}')
 
 VPN_KEY="vpn://$(echo -n "$AMNEZIA_JSON" | base64 -w 0)"
 
