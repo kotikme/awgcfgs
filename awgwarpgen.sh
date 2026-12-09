@@ -103,38 +103,11 @@ fi
 # ==========================================
 echo ""
 echo "======================================"
-echo "   Выбор IP (сервера) и Порта"
+echo "   Выбор Endpoint (сервера)"
 echo "======================================"
 
-# РЕКОМЕНДУЕМЫЕ IP (используются для случайного выбора)
-RECOMMENDED_HOSTS=(
-    "engage.cloudflareclient.com"
-    "162.159.192.1"
-    "162.159.192.3"
-    "162.159.192.4"
-    "162.159.192.7"
-    "162.159.195.1"
-    "162.159.193.1"
-)
-
-# АЛЬТЕРНАТИВНЫЕ IP (для ручного выбора, могут не работать)
-ALTERNATIVE_HOSTS=(
-    "188.114.96.1"
-    "188.114.97.1"
-    "188.114.98.1"
-    "188.114.99.1"
-)
-
-# Список рекомендуемых портов
-PORTS=(
-    "934"
-    "2408"
-    "500"
-    "7152"
-    "1018"
-    "891"
-    "7281"
-)
+# Порты из конфигов отночительно стабильные
+PORTS=("500" "2408" "934" "4500" "1701" "7152" "7281" "891")
 
 # Функция для выбора случайного элемента
 get_random_elem() {
@@ -143,90 +116,79 @@ get_random_elem() {
     echo "${arr[$rand_idx]}"
 }
 
-echo "1) Случайный IP и Порт (только рекомендуемые IP, без 188.114)"
-echo "2) Выбрать IP вручную и случайный порт"
-echo "3) Случайный IP и выбрать порт вручную"
-echo "4) Выбрать и IP, и Порт вручную"
+echo "1) Золотой стандарт (162.159.192.1:500) — максимальная совместимость [по умолчанию]"
+echo "2) Случайный IP и Порт"
+echo "3) Выбрать вручную"
 
-PS3="Ваш выбор (1-4): "
-select combo_mode in "Случайный IP и Порт" "Выбрать IP вручную" "Выбрать Порт вручную" "Выбрать оба вручную"; do
+PS3="Ваш выбор (1-3): "
+select combo_mode in "Золотой стандарт" "Случайный IP и Порт" "Выбрать вручную"; do
     if [ -n "$combo_mode" ]; then
         case $combo_mode in
+            "Золотой стандарт")
+                HOST="162.159.192.1"
+                PORT="500"
+                echo "[INFO] Выбран золотой стандарт: $HOST:$PORT"
+                break ;;
             "Случайный IP и Порт")
+                # Рекомендуемые IP для рандома
+                RECOMMENDED_HOSTS=(
+                    "engage.cloudflareclient.com"
+                    "162.159.192.1"
+                    "162.159.192.3"
+                    "162.159.192.4"
+                    "162.159.192.7"
+                    "162.159.195.1"
+                    "162.159.193.1"
+                )
                 HOST=$(get_random_elem "${RECOMMENDED_HOSTS[@]}")
                 PORT=$(get_random_elem "${PORTS[@]}")
-                echo "[INFO] Выбран случайный рекомендуемый IP: $HOST, порт: $PORT"
-                break ;;
-            "Выбрать IP вручную")
-                echo ""
-                echo "--- Доступные IP ---"
-                echo "Рекомендуемые (1-${#RECOMMENDED_HOSTS[@]}):"
-                for i in "${!RECOMMENDED_HOSTS[@]}"; do
-                    echo "  $((i+1))) ${RECOMMENDED_HOSTS[$i]}"
-                done
-                echo "Альтернативные (могут не работать) ($(( ${#RECOMMENDED_HOSTS[@]} + 1 ))-$(( ${#RECOMMENDED_HOSTS[@]} + ${#ALTERNATIVE_HOSTS[@]} ))):"
-                for i in "${!ALTERNATIVE_HOSTS[@]}"; do
-                    echo "  $(( ${#RECOMMENDED_HOSTS[@]} + i + 1 ))) ${ALTERNATIVE_HOSTS[$i]} [WARN]"
-                done
-
-                PS3="Выберите IP (1-$(( ${#RECOMMENDED_HOSTS[@]} + ${#ALTERNATIVE_HOSTS[@]} ))): "
-                ALL_HOSTS=("${RECOMMENDED_HOSTS[@]}" "${ALTERNATIVE_HOSTS[@]}")
-                select selected_host in "${ALL_HOSTS[@]}"; do
-                    if [ -n "$selected_host" ]; then 
-                        HOST="$selected_host"
-                        if [[ " ${ALTERNATIVE_HOSTS[*]} " =~ " ${HOST} " ]]; then
-                            echo "[WARN] Выбран альтернативный IP ($HOST). Он может не работать в вашей сети."
-                        fi
-                        break
-                    else 
-                        echo "Неверный выбор." 
-                    fi
-                done
-                PORT=$(get_random_elem "${PORTS[@]}")
-                echo "[INFO] Выбран IP: $HOST, случайный порт: $PORT"
-                break ;;
-            "Выбрать Порт вручную")
-                HOST=$(get_random_elem "${RECOMMENDED_HOSTS[@]}")
-                echo ""
-                echo "--- Доступные порты ---"
-                PS3="Выберите порт (1-${#PORTS[@]}): "
-                select selected_port in "${PORTS[@]}"; do
-                    if [ -n "$selected_port" ]; then PORT="$selected_port"; break; else echo "Неверный выбор."; fi
-                done
                 echo "[INFO] Выбран случайный IP: $HOST, порт: $PORT"
                 break ;;
-            "Выбрать оба вручную")
+            "Выбрать вручную")
                 echo ""
-                echo "--- Доступные IP ---"
-                echo "Рекомендуемые (1-${#RECOMMENDED_HOSTS[@]}):"
-                for i in "${!RECOMMENDED_HOSTS[@]}"; do
-                    echo "  $((i+1))) ${RECOMMENDED_HOSTS[$i]}"
-                done
-                echo "Альтернативные (могут не работать) ($(( ${#RECOMMENDED_HOSTS[@]} + 1 ))-$(( ${#RECOMMENDED_HOSTS[@]} + ${#ALTERNATIVE_HOSTS[@]} ))):"
-                for i in "${!ALTERNATIVE_HOSTS[@]}"; do
-                    echo "  $(( ${#RECOMMENDED_HOSTS[@]} + i + 1 ))) ${ALTERNATIVE_HOSTS[$i]} [WARN]"
-                done
-
-                PS3="Выберите IP (1-$(( ${#RECOMMENDED_HOSTS[@]} + ${#ALTERNATIVE_HOSTS[@]} ))): "
-                ALL_HOSTS=("${RECOMMENDED_HOSTS[@]}" "${ALTERNATIVE_HOSTS[@]}")
-                select selected_host in "${ALL_HOSTS[@]}"; do
-                    if [ -n "$selected_host" ]; then 
+                echo "--- Выберите IP ---"
+                echo "1) engage.cloudflareclient.com (домен, сам находит ближайший узел)"
+                echo "2) 162.159.192.1"
+                echo "3) 162.159.192.3"
+                echo "4) 162.159.192.4"
+                echo "5) 162.159.192.7"
+                echo "6) 162.159.195.1"
+                echo "7) 162.159.193.1"
+                echo "8) 188.114.96.1 [WARN] Может не работать"
+                echo "9) 188.114.97.1 [WARN] Может не работать"
+                echo "10) 188.114.98.1 [WARN] Может не работать"
+                echo "11) 188.114.99.1 [WARN] Может не работать"
+                
+                PS3="Выберите IP (1-11): "
+                select selected_host in \
+                    "engage.cloudflareclient.com" \
+                    "162.159.192.1" \
+                    "162.159.192.3" \
+                    "162.159.192.4" \
+                    "162.159.192.7" \
+                    "162.159.195.1" \
+                    "162.159.193.1" \
+                    "188.114.96.1" \
+                    "188.114.97.1" \
+                    "188.114.98.1" \
+                    "188.114.99.1"; do
+                    if [ -n "$selected_host" ]; then
                         HOST="$selected_host"
-                        if [[ " ${ALTERNATIVE_HOSTS[*]} " =~ " ${HOST} " ]]; then
+                        if [[ "$HOST" == 188.114* ]]; then
                             echo "[WARN] Выбран альтернативный IP ($HOST). Он может не работать в вашей сети."
                         fi
                         break
-                    else 
-                        echo "Неверный выбор." 
+                    else
+                        echo "Неверный выбор."
                     fi
                 done
 
                 echo ""
-                echo "--- Доступные порты ---"
-                echo "Рекомендации: 934, 2408, 500, 7152, 1018, 891, 7281"
+                echo "--- Выберите порт ---"
+                echo "Доступные порты: ${PORTS[*]}"
                 PS3="Выберите порт (1-${#PORTS[@]}) или введите свой: "
                 select selected_port in "${PORTS[@]}"; do
-                    if [ -n "$selected_port" ]; then 
+                    if [ -n "$selected_port" ]; then
                         PORT="$selected_port"
                         break
                     else
@@ -244,7 +206,7 @@ select combo_mode in "Случайный IP и Порт" "Выбрать IP вр
                 break ;;
         esac
     else
-        echo "Неверный выбор. Введите число от 1 до 4."
+        echo "Неверный выбор. Введите число от 1 до 3."
     fi
 done
 
@@ -257,7 +219,7 @@ echo ""
 echo "======================================"
 echo "   Пояснения по параметрам"
 echo "======================================"
-echo "Jc    - Количество 'мусорных' пакетов (среднее 15)."
+echo "Jc    - Количество 'мусорных' пакетов."
 echo "Jmin  - Мин. размер 'мусора' (40 байт)."
 echo "Jmax  - Макс. размер 'мусора' (200 байт)."
 echo "S1/S2 - Префиксы для пакетов рукопожатия."
