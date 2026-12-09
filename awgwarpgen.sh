@@ -6,20 +6,42 @@ clear
 # ==========================================
 install_deps() {
     local pm="$1"
-    echo "[INFO] Установка пакетов через $pm..."
-    case "$pm" in
-        "apt") sudo apt-get install -y wireguard-tools jq curl > /dev/null 2>&1 ;;
-        "pacman") sudo pacman -S --noconfirm wireguard-tools jq curl > /dev/null 2>&1 ;;
-        "dnf") sudo dnf install -y wireguard-tools jq curl > /dev/null 2>&1 ;;
-        "yum") sudo yum install -y wireguard-tools jq curl > /dev/null 2>&1 ;;
-        "zypper") sudo zypper install -y wireguard-tools jq curl > /dev/null 2>&1 ;;
-        "apk") sudo apk add wireguard-tools jq curl > /dev/null 2>&1 ;;
-        *) echo "[ERROR] Неизвестный пакетный менеджер: $pm"; exit 1 ;;
-    esac
-    if [ $? -ne 0 ]; then
-        echo "[ERROR] Не удалось установить зависимости через $pm."
-        exit 1
+    echo "[INFO] Проверка и установка пакетов через $pm..."
+    
+    # Проверяем, установлены ли уже утилиты
+    if command -v wg &> /dev/null && command -v jq &> /dev/null && command -v curl &> /dev/null; then
+        echo "[INFO] Все утилиты (wg, jq, curl) уже установлены. Пропускаем установку."
+        return 0
     fi
+
+    case "$pm" in
+        "apt")
+            sudo apt-get update -y || { echo "[ERROR] Не удалось обновить списки apt."; return 1; }
+            sudo apt-get install -y wireguard-tools jq curl || { echo "[ERROR] Не удалось установить пакеты через apt."; return 1; }
+            ;;
+        "pacman")
+            sudo pacman -Sy --noconfirm wireguard-tools jq curl || { echo "[ERROR] Не удалось установить через pacman."; return 1; }
+            ;;
+        "dnf")
+            sudo dnf install -y wireguard-tools jq curl || { echo "[ERROR] Не удалось установить через dnf."; return 1; }
+            ;;
+        "yum")
+            sudo yum install -y wireguard-tools jq curl || { echo "[ERROR] Не удалось установить через yum."; return 1; }
+            ;;
+        "zypper")
+            sudo zypper install -y wireguard-tools jq curl || { echo "[ERROR] Не удалось установить через zypper."; return 1; }
+            ;;
+        "apk")
+            sudo apk add wireguard-tools jq curl || { echo "[ERROR] Не удалось установить через apk."; return 1; }
+            ;;
+        *)
+            echo "[ERROR] Неизвестный пакетный менеджер: $pm"
+            return 1
+            ;;
+    esac
+    
+    echo "[INFO] Установка завершена."
+    return 0
 }
 
 # ==========================================
@@ -66,7 +88,11 @@ select env_mode in "Автоопределение" "Выбрать вручну
     esac
 done
 
-if [ "$PM" != "none" ] && [ -n "$PM" ]; then install_deps "$PM"; else echo "[INFO] Установка пропущена."; fi
+if [ "$PM" != "none" ] && [ -n "$PM" ]; then 
+    install_deps "$PM" || exit 1
+else 
+    echo "[INFO] Установка пропущена."
+fi
 
 # ==========================================
 # 2. Выбор Endpoint (Хоста / IP)
