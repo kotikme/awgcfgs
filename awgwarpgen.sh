@@ -194,7 +194,6 @@ response=$(ins POST "reg" -d "{
     \"locale\":\"en_US\"
 }")
 
-clear
 id=$(echo "$response" | jq -r '.id // .result.id')
 token=$(echo "$response" | jq -r '.token // .result.token')
 
